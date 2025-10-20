@@ -1,4 +1,5 @@
 using Tournament.Components;
+using Tournament.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
