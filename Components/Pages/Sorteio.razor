@@ -1,0 +1,56 @@
+﻿@page "/sorteio"
+@rendermode InteractiveServer
+
+@inject TournamentService TournamentService
+
+<h3>Sorteio e Partidas</h3>
+
+<button @onclick="GenerateMatches" class="btn btn-info mb-3">Gerar/Sortear Novos Pares</button>
+
+@if (TournamentService.CurrentMatches.Any())
+{
+    <h4>Partidas da Rodada:</h4>
+    <table class="table" style="max-width: 600px;">
+        <thead>
+            <tr>
+                <th>Jogador A</th>
+                <th>Jogador B</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var match in TournamentService.CurrentMatches)
+            {
+                <tr>
+                    <td>@match.Item1.Name</td>
+                    <td>@match.Item2.Name</td>
+                    <td>
+                        <button @onclick="() => RecordResult(match.Item1, match.Item2, TournamentService.MatchResult.PlayerAWins)" class="btn btn-sm btn-outline-primary">@match.Item1.Name Venceu</button>
+                        <button @onclick="() => RecordResult(match.Item1, match.Item2, TournamentService.MatchResult.PlayerBWins)" class="btn btn-sm btn-outline-primary">@match.Item2.Name Venceu</button>
+                        <button @onclick="() => RecordResult(match.Item1, match.Item2, TournamentService.MatchResult.Draw)" class="btn btn-sm btn-outline-secondary">Empate</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>Nenhuma partida gerada. Clique no botão acima.</p>
+}
+
+
+@code {
+    private void GenerateMatches()
+    {
+        TournamentService.GenerateMatches();
+    }
+
+    private void RecordResult(Player playerA, Player playerB, TournamentService.MatchResult result)
+    {
+        TournamentService.RecordMatchResult(playerA, playerB, result);
+        
+        // Remove a partida da lista após o resultado ser registrado
+        TournamentService.CurrentMatches.Remove((playerA, playerB));
+    }
+}

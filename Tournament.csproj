@@ -1,0 +1,117 @@
+using Microsoft.EntityFrameworkCore;
+
+public class TournamentService
+{
+private readonly TournamentDbContext _context;
+
+// Lista temporária para partidas (não precisa salvar no banco por enquanto)
+public List<(Player, Player="")>
+  CurrentMatches { get; private set; } = new List<(Player, Player="")>
+    ();
+
+    public TournamentService(TournamentDbContext context)
+    {
+    _context = context;
+    }
+
+    // --- Métodos do Torneio ---
+
+    public async Task<Tournament>
+      CreateTournament(string name)
+      {
+      var tournament = new Tournament { Name = name };
+      _context.Tournaments.Add(tournament);
+      await _context.SaveChangesAsync();
+      return tournament;
+      }
+
+      public async Task<Tournament?>
+        GetTournament(int id)
+        {
+        // "Include(t => t.Players)" traz os jogadores junto com o torneio
+        return await _context.Tournaments
+        .Include(t => t.Players)
+        .FirstOrDefaultAsync(t => t.Id == id);
+        }
+
+        public async Task<List<Tournament>
+          > GetAllTournaments()
+          {
+          return await _context.Tournaments.OrderByDescending(t => t.DateCreated).ToListAsync();
+          }
+
+          // --- Métodos do Jogador ---
+
+          public async Task<bool>
+            AddPlayer(int tournamentId, string name)
+            {
+            var tournament = await GetTournament(tournamentId);
+            if (tournament == null || tournament.Players.Count >= 16)
+            {
+            return false; // Torneio não existe ou está cheio
+            }
+
+            // Verifica se o nome já existe *nesse* torneio
+            bool nameExists = tournament.Players.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (string.IsNullOrWhiteSpace(name) || nameExists)
+            {
+            return false; // Nome vazio ou duplicado
+            }
+
+            var player = new Player { Name = name, TournamentId = tournamentId };
+            _context.Players.Add(player);
+            await _context.SaveChangesAsync();
+            return true;
+            }
+
+            // Gera os pares
+            public void GenerateMatches(Tournament tournament)
+            {
+            CurrentMatches.Clear();
+            var random = new Random();
+            var shuffledPlayers = tournament.Players.OrderBy(p => random.Next()).ToList();
+
+            for (int i = 0; i < shuffledPlayers.Count; i += 2)
+        {
+            if (i + 1 < shuffledPlayers.Count)
+            {
+                CurrentMatches.Add((shuffledPlayers[i], shuffledPlayers[i + 1]));
+            }
+        }
+    }
+
+    // Registra o resultado de uma partida
+    public async Task RecordMatchResult(Player playerA, Player playerB, MatchResult result)
+    {
+        // Encontra os jogadores no banco de dados para garantir que estamos atualizando os dados corretos
+        var dbPlayerA = await _context.Players.FindAsync(playerA.Id);
+        var dbPlayerB = await _context.Players.FindAsync(playerB.Id);
+
+        if (dbPlayerA == null || dbPlayerB == null) return;
+
+        switch (result)
+        {
+            case MatchResult.PlayerAWins:
+                dbPlayerA.Score += 3;
+                dbPlayerB.Score += 0; // Ou -3, se você preferir
+                break;
+            case MatchResult.PlayerBWins:
+                dbPlayerB.Score += 3;
+                dbPlayerA.Score += 0; // Ou -3
+                break;
+            case MatchResult.Draw:
+                dbPlayerA.Score += 1;
+                dbPlayerB.Score += 1;
+                break;
+        }
+
+        await _context.SaveChangesAsync();
+    }
+
+    public enum MatchResult
+    {
+        PlayerAWins,
+        PlayerBWins,
+        Draw
+    }
+}

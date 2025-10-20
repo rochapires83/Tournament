@@ -1,0 +1,36 @@
+﻿@page "/resultados"
+@rendermode InteractiveServer
+
+@inject TournamentService TournamentService
+
+<h3>Resultados - Ranking</h3>
+
+@if (TournamentService.Players.Any())
+{
+    <table class="table table-striped" style="max-width: 500px;">
+        <thead>
+            <tr>
+                <th>Posição</th>
+                <th>Nome</th>
+                <th>Pontuação</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{
+                int position = 1;
+            }
+            @foreach (var player in TournamentService.Players.OrderByDescending(p => p.Score))
+            {
+                <tr>
+                    <td>@(position++)º</td>
+                    <td>@player.Name</td>
+                    <td>@player.Score</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>Nenhum jogador cadastrado ainda. Vá para a página de <a href="/cadastro">Cadastro</a>.</p>
+}

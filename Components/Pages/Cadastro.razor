@@ -1,0 +1,76 @@
+﻿@page "/cadastro"
+@rendermode InteractiveServer
+
+@inject TournamentService TournamentService
+@inject NavigationManager NavManager
+
+<h3 class="text-center text-primary m-5">Cadastro de Jogadores (Máx: 16)</h3>
+
+<div class="input-group mb-3" style="max-width: 800px;">
+    <input @bind="newPlayerName" @bind:event="oninput" @onkeyup="HandleKeyUp" class="form-control" placeholder="Nome do Jogador" />
+</div>
+<div>
+    <button type="button" @onclick="AddPlayer" class="btn btn-primary" disabled="@(TournamentService.Players.Count >= 16)">
+        Adicionar
+    </button>
+</div>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger" style="max-width: 400px;">@errorMessage</div>
+}
+
+<h4 class="text-center text-secondary m-5">Jogadores Registrados (@TournamentService.Players.Count / 16)</h4>
+<ul>
+    @foreach (var player in TournamentService.Players)
+    {
+        <li>@player.Name</li>
+    }
+</ul>
+
+@if (TournamentService.Players.Count >= 2)
+{
+    <button @onclick="GoToDraw" class="btn btn-success">Ir para o Sorteio</button>
+}
+
+@code {
+    private string newPlayerName = "";
+    private string errorMessage = "";
+
+    private void AddPlayer()
+    {
+        if (string.IsNullOrWhiteSpace(newPlayerName))
+        {
+            errorMessage = "O nome não pode estar vazio.";
+            return;
+        }
+
+        bool success = TournamentService.AddPlayer(newPlayerName);
+        if (success)
+        {
+            newPlayerName = "";
+            errorMessage = "";
+        }
+        else
+        {
+            if (TournamentService.Players.Count >= 16)
+                errorMessage = "Limite de 16 jogadores atingido.";
+            else
+                errorMessage = "Este nome de jogador já existe.";
+        }
+    }
+
+    // Permite adicionar com "Enter"
+    private void HandleKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            AddPlayer();
+        }
+    }
+
+    private void GoToDraw()
+    {
+        NavManager.NavigateTo("/sorteio");
+    }
+}
